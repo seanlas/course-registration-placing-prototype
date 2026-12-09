@@ -270,7 +270,8 @@ function shell(stepKey, body) {
   const page = idx < 0; // a page outside the workflow (Mock students)
   const app = document.getElementById('app');
   app.replaceChildren(
-    h('div', { class: 'proto' }, h('span', null, h('b', null, 'Prototype'), ' — not built. Mock data: invented students, teachers and example caps (no VPA caps are set yet).'), page ? h('span', null, 'Not a workflow step') : h('span', null, 'Step ', idx + 1, ' of ', STEPS.length)),
+    h('div', { class: 'proto' }, h('span', null, h('b', null, 'Prototype'), ' — not built. Mock data: invented students, teachers and example caps (no VPA caps are set yet).'), h('span', null, page ? 'Not a workflow step' : ['Step ', idx + 1, ' of ', STEPS.length], ' · ', PLACED ? 'Students placed' : 'Not placed yet', ' · ',
+      h('a', { href: '#closed', onclick: () => { PLACED = null; caps = { ...savedCaps }; if (location.search) history.replaceState(null, '', location.pathname + '#closed'); setTimeout(render); } }, 'Start over'))),
     h('div', { class: 'head' },
       h('div', { class: 'brand' }, h('img', { class: 'logo', src: LOGO, alt: 'AISG' }), h('div', null, h('h2', null, 'MYP Course Registration 2027–28'), h('div', { class: 'small' }, 'Arts (VPA) · Placing workflow'))),
       h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', { class: 'who' }, 'Signed in as ', h('span', { class: 'pill' }, page ? 'Admin' : STEPS[idx][2])), h('span', { class: 'pill' }, stepKey === 'finalize' ? 'Phase 5 · Finalize' : 'Phase 4 · Placing'))),
@@ -425,10 +426,44 @@ function viewDecide() {
 
 // ---------------------------------------------------------------- 4. place
 function decidedCaps() { return { ...savedCaps, studio: 60, choirI: -1 }; }
+// Caps Place from choices uses: the meeting's decisions, plus any cap changed on step 2 (what-if).
+function placingCaps() {
+  const d = decidedCaps();
+  for (const c of COURSES) if (caps[c.key] !== savedCaps[c.key]) d[c.key] = caps[c.key];
+  return d;
+}
+const capText = (v) => (v === -1 ? 'closed' : v === 0 ? 'no limit' : String(v));
+// The result of pressing "Yes, place them" (null until then). ?placed=1 in the address starts placed.
+let PLACED = null;
+const placeNow = () => { const used = placingCaps(); PLACED = { caps: used, sim: simulate(used), at: new Date() }; };
+if (new URLSearchParams(location.search).get('placed') === '1') placeNow();
+const notPlaced = (what) => h('div', { class: 'card', style: 'text-align:center;padding:40px 20px' },
+  h('h3', { style: 'margin-top:0' }, 'Students are not placed yet'),
+  h('p', { class: 'muted' }, what),
+  h('a', { href: '#place' }, h('button', { class: 'btn' }, 'Go to step 4: Place from choices')));
 function viewPlace() {
-  const capsD = decidedCaps();
-  const sim = simulate(capsD);
   const ranked = STUDENTS.filter((s) => s.ranks.length).length;
+  if (PLACED) {
+    const t = PLACED.sim.t;
+    return h('div', null,
+      h('div', { class: 'notice blue', style: 'border-left-color:#23b573;background:rgba(35,181,115,.08)' }, h('b', null, '✓ Placed '), `${PLACED.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. ${t.r1 + t.r2 + t.r3} students were placed from their choices. Teachers now see their lists (step 5).`),
+      h('div', { class: 'kpis' },
+        h('div', { class: 'kpi ok' }, h('span', null, 'Got their 1st choice'), h('b', null, t.r1), h('span', null, pct(t.r1, ranked))),
+        h('div', { class: 'kpi' }, h('span', null, 'Got their 2nd choice'), h('b', null, t.r2), h('span', null, pct(t.r2, ranked))),
+        h('div', { class: 'kpi' }, h('span', null, 'Got their 3rd choice'), h('b', null, t.r3), h('span', null, pct(t.r3, ranked))),
+        h('div', { class: 'kpi ' + (t.un ? 'bad' : 'ok') }, h('span', null, 'All three full'), h('b', null, t.un), h('span', null, 'teachers place them')),
+        h('div', { class: 'kpi warn' }, h('span', null, 'Did not rank'), h('b', null, t.nr), h('span', null, 'teachers place them'))),
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Placed per course'),
+        h('table', null, h('tr', null, h('th', null, 'Course'), h('th', { class: 'n' }, 'Cap used'), h('th', { class: 'n' }, 'Carrying on'), h('th', { class: 'n' }, '1st'), h('th', { class: 'n' }, '2nd'), h('th', { class: 'n' }, '3rd'), h('th', { class: 'n' }, 'Class size')),
+          COURSES.map((c) => { const p = PLACED.sim.per[c.key]; return h('tr', null, h('td', null, c.title), h('td', { class: 'n' }, capText(PLACED.caps[c.key])), h('td', { class: 'n' }, c.carry ?? 0), h('td', { class: 'n' }, p.r1), h('td', { class: 'n' }, p.r2), h('td', { class: 'n' }, p.r3), h('td', { class: 'n' }, h('b', null, PLACED.sim.used[c.key]))); })),
+        h('div', { class: 'row', style: 'justify-content:space-between;margin-top:12px' },
+          h('span', { class: 'small' }, 'See every student\'s result on Mock students. To try other caps: Start over (top right), change caps on step 2, then place again.'),
+          h('a', { href: '#students' }, h('button', { class: 'btn ghost' }, '👥 See each student\'s result')))));
+  }
+  const capsD = placingCaps();
+  const sim = simulate(capsD);
+  const changed = COURSES.filter((c) => capsD[c.key] !== decidedCaps()[c.key]);
+  const yes = h('button', { class: 'btn', onclick: () => { placeNow(); render(); } }, 'Yes, place them');
   const bg = h('div', { class: 'modal-bg show', style: 'position:relative;background:transparent;padding:0;min-height:0' },
     h('div', { class: 'modal', style: 'max-width:640px;margin:0 auto' },
       h('h3', null, 'Place students from their choices?'),
@@ -437,21 +472,24 @@ function viewPlace() {
         h('div', null, h('b', null, `${sim.t.r1}`), ' get their 1st choice, ', h('b', null, sim.t.r2), ' their 2nd, ', h('b', null, sim.t.r3), ' their 3rd.'),
         h('div', null, h('b', { style: 'color:#bb141b' }, sim.t.un), ' have all three choices full: VPA teachers with space place them (next step).'),
         h('div', null, `${sim.t.nr} did not rank: VPA teachers place them too.`),
-        h('div', { class: 'small' }, 'Caps used: as decided on Wed 17 Mar (Studio Art 9-10 now 60; LS Choir Intermediate closed and merged).')),
-      h('div', { class: 'row end' }, h('button', { class: 'btn ghost' }, 'Cancel'), h('button', { class: 'btn' }, 'Yes, place them'))));
+        h('div', { class: 'small' }, 'Caps used: as decided on Wed 17 Mar (Studio Art 9-10 now 60; LS Choir Intermediate closed and merged)',
+          changed.length ? `, plus your what-if changes on step 2: ${changed.map((c) => `${c.title} ${capText(capsD[c.key])}`).join(', ')}.` : '.')),
+      h('div', { class: 'row end' }, h('a', { href: '#decide' }, h('button', { class: 'btn ghost' }, 'Cancel')), yes)));
   return h('div', null,
-    h('div', { class: 'notice blue' }, h('b', null, 'Admin: '), 'caps from the decision meeting are saved. Students → ', h('b', null, 'Place from choices'), ' shows this preview first; nothing is placed until "Yes, place them".'),
+    h('div', { class: 'notice blue' }, h('b', null, 'Admin: '), 'caps from the decision meeting are saved. Students → ', h('b', null, 'Place from choices'), ' shows this preview first; nothing is placed until "Yes, place them". (In this prototype it places the mock students; nothing is saved, and Start over resets it.)'),
     h('div', { class: 'card' }, bg));
 }
 
 // ---------------------------------------------------------------- 5. teacher
 function viewTeacher() {
-  const sim = simulate(decidedCaps());
+  if (!PLACED) return notPlaced('Teachers see their next-year lists once an admin has placed students from their choices.');
+  const sim = PLACED.sim;
+  const free = (k) => (PLACED.caps[k] === 0 ? Infinity : PLACED.caps[k] - sim.used[k]);
   const mine = ['va8', 'studio'];
   const list = (k) => STUDENTS.filter((s) => sim.res[s.id].course === k);
   const unplaced = STUDENTS.filter((s) => ['unplaced', 'notRanked'].includes(sim.res[s.id].status) && (s.to === 8 || s.to >= 9));
   const card = (k, confirmed) => {
-    const ss = list(k).slice(0, 7); const all = list(k).length + (C[k].carry ?? 0); const cap = k === 'studio' ? 60 : C[k].cap;
+    const ss = list(k).slice(0, 7); const all = list(k).length + (C[k].carry ?? 0); const cap = capText(PLACED.caps[k]);
     return h('details', { class: 'cls', open: true },
       h('summary', null, h('span', { class: 'grow' }, h('b', null, C[k].title), ' ', h('span', { class: 'small' }, `${all} / ${cap} placed · ${C[k].carry ?? 0} carrying on · ${list(k).length} from choices`)), confirmed ? tag('ok', 'Confirmed') : tag('warn', 'Not confirmed')),
       h('div', { class: 'inner' },
@@ -477,13 +515,14 @@ function viewTeacher() {
       h('table', null, h('tr', null, h('th', null, 'Student'), h('th', null, 'Next grade'), h('th', null, 'Ranked'), h('th', null, '')),
         unplaced.slice(0, 6).map((s) => h('tr', null, h('td', null, 'Student ' + s.id), h('td', null, 'Grade ', s.to),
           h('td', null, s.ranks.length ? s.ranks.map((x, j) => h('span', { style: 'margin-right:6px' }, rk(j + 1), ' ', h('span', { class: 'small' }, C[x].title))) : tag('warn', 'Did not rank')),
-          h('td', null, s.to === 8 ? h('button', { class: 'btn ghost sm' }, 'Place in Visual Arts 8') : h('button', { class: 'btn ghost sm', disabled: true, title: 'Studio Art 9-10 is full' }, 'Studio Art 9-10 full (60/60)'))))),
+          h('td', null, ((k) => free(k) > 0 ? h('button', { class: 'btn ghost sm' }, 'Place in ', C[k].title) : h('button', { class: 'btn ghost sm', disabled: true, title: C[k].title + ' is full' }, `${C[k].title} full (${sim.used[k]}/${PLACED.caps[k]})`))(s.to === 8 ? 'va8' : 'studio'))))),
       h('p', { class: 'small', style: 'margin-bottom:0' }, 'Courses with space for Grade 9: Band, Choir and String Ensemble 9-10 (no limit). Their teachers (A, C, D) see these students too; if no course suits a student, an admin decides.')),
     card('studio', false), card('va8', true));
 }
 
 // ---------------------------------------------------------------- 6. lock
 function viewLock() {
+  if (!PLACED) return notPlaced('Lists can only be locked after students are placed and teachers have confirmed them.');
   const rows = [
     ['LS Band Emergent', 'Teacher A', true, 0], ['LS Band Intermediate', 'Teacher A', true, 0], ['Band Ensemble 9-10', 'Teacher A', true, 0],
     ['LS String Emergent', 'Teacher C', true, 0], ['LS String Intermediate', 'Teacher C', true, 0], ['String Ensemble 9-10', 'Teacher C', true, 0],
@@ -507,7 +546,8 @@ function viewLock() {
 
 // ---------------------------------------------------------------- 7. export
 function viewExport() {
-  const sim = simulate(decidedCaps());
+  if (!PLACED) return notPlaced('The registrar export lists placed students, so place them first.');
+  const sim = PLACED.sim;
   const sample = STUDENTS.filter((s) => sim.res[s.id].course).slice(0, 8);
   return h('div', null,
     h('div', { class: 'notice blue' }, h('b', null, 'Arts placements locked'), ' Fri 19 Mar 09:12 by the MYP coordinator. The registrar enters them into Veracross; the app never writes to Veracross.'),
@@ -526,6 +566,7 @@ function viewExport() {
 
 // ---------------------------------------------------------------- 8. reconcile
 function viewReconcile() {
+  if (!PLACED) return notPlaced('Nothing to reconcile until students are placed, locked and entered in Veracross.');
   const diffs = [
     ['Student 8-017', 'Studio Art 9-10', '—', 'In the app, not in Veracross', 'Ask the registrar to add', 'bad'],
     ['Student 8-052', 'Visual Storytelling 9-10', 'Studio Art 9-10', 'Different course', 'Check with Teacher B / registrar', 'warn'],
@@ -547,6 +588,7 @@ function viewReconcile() {
 
 // ---------------------------------------------------------------- 9. finalize
 function viewFinalize() {
+  if (!PLACED) return notPlaced('Finalize needs placed, locked and reconciled students.');
   return h('div', null,
     h('div', { class: 'kpis' },
       h('div', { class: 'kpi ok' }, h('span', null, 'Arts: app and Veracross'), h('b', null, `${ARTS_TOTAL} / ${ARTS_TOTAL}`), h('span', null, 'match')),
@@ -566,7 +608,7 @@ function viewFinalize() {
 let sFilter = { grade: '', course: '', status: '', q: '' };
 let sPicked = null;
 function viewStudents() {
-  const sim = simulate(decidedCaps());
+  const sim = PLACED ? PLACED.sim : { res: Object.fromEntries(STUDENTS.map((s) => [s.id, { status: s.ranks.length ? 'waiting' : 'notRanked' }])) };
   const all = [...STUDENTS, ...CARRIERS].sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
   const statusOf = (s) => s.carry ? 'carry' : sim.res[s.id].status;
   const RESULT = {
@@ -574,6 +616,7 @@ function viewStudents() {
     placed: (s) => [rk(sim.res[s.id].rank), ' ', C[sim.res[s.id].course].title],
     unplaced: () => tag('bad', 'All three full: a teacher places'),
     notRanked: () => tag('warn', 'Did not rank: a teacher places'),
+    waiting: (s) => s.ranks.length ? tag('', 'Not placed yet') : tag('warn', 'Did not rank'),
   };
   const box = h('div');
   const draw = () => {
@@ -586,9 +629,9 @@ function viewStudents() {
     const picked = all.find((s) => s.id === sPicked) ?? rows[0];
     const count = (st) => all.filter((s) => statusOf(s) === st).length;
     box.replaceChildren(
-      h('div', { class: 'notice blue' }, h('b', null, 'Mock students: '), `${all.length} invented students and the choices they "made" in phase 3. Results are after Place from choices with the caps from the decision meeting (step 4). Click a student to see the choice screen they used.`),
+      h('div', { class: 'notice blue' }, h('b', null, 'Mock students: '), `${all.length} invented students and the choices they "made" in phase 3. `, PLACED ? 'Results are from your Place from choices (step 4). ' : ['Not placed yet: ', h('a', { href: '#place' }, 'press Yes, place them on step 4'), ' to see results. '], 'Click a student to see the choice screen they used.'),
       h('div', { class: 'kpis' },
-        h('div', { class: 'kpi ok' }, h('span', null, 'Placed from their choices'), h('b', null, count('placed'))),
+        h('div', { class: 'kpi ok' }, h('span', null, PLACED ? 'Placed from their choices' : 'Waiting to be placed'), h('b', null, PLACED ? count('placed') : count('waiting'))),
         h('div', { class: 'kpi' }, h('span', null, 'Carry on (no choice)'), h('b', null, count('carry'))),
         h('div', { class: 'kpi bad' }, h('span', null, 'All three full'), h('b', null, count('unplaced'))),
         h('div', { class: 'kpi warn' }, h('span', null, 'Did not rank'), h('b', null, count('notRanked')))),
@@ -635,7 +678,8 @@ function studentCard(s, sim, status) {
         s.carry ? null : h('div', { class: 'small', style: 'margin-top:6px' }, s.ranks.length ? 'Saved Tue 9 Mar 2027 · could change until choices closed' : h('span', { style: 'color:#8a5a00' }, 'Not saved: no choices by the deadline')))),
     h('div', { class: 'card' },
       h('div', { class: 'small', style: 'margin-bottom:4px' }, 'After Place from choices (step 4)'),
-      status === 'carry' ? h('div', null, h('b', null, C[s.carry].title), ' · carries on')
+      status === 'waiting' ? h('div', null, tag('', 'Not placed yet'), h('div', { class: 'small', style: 'margin-top:4px' }, 'Results appear after Place from choices (step 4).'))
+      : status === 'carry' ? h('div', null, h('b', null, C[s.carry].title), ' · carries on')
         : status === 'placed' ? h('div', null, rk(sim.res[s.id].rank), ' ', h('b', null, C[sim.res[s.id].course].title), sim.res[s.id].rank > 1 ? h('div', { class: 'small' }, 'Higher choices were full when this student\'s turn came (random order).') : null)
           : status === 'unplaced' ? h('div', null, tag('bad', 'All three choices full'), h('div', { class: 'small', style: 'margin-top:4px' }, 'Listed as unplaced on Teacher placements; a VPA teacher with space places them (step 5).'))
             : h('div', null, tag('warn', 'Did not rank'), h('div', { class: 'small', style: 'margin-top:4px' }, 'A VPA teacher places them (step 5), or an advisor enters choices for them with "Act as this student" before placing runs.'))));
