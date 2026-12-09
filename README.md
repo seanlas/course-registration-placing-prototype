@@ -6,6 +6,7 @@
 
 - All data is invented: student labels such as "Student 8-032", Teachers A–F, example seat caps and Veracross IDs. No real student, teacher or caregiver information is included.
 - Nothing you click is saved or sent anywhere. On step 2 (Demand review) you can change caps and watch the projection update; reload to reset.
+- **Mock students** (button on every screen): all 343 invented students, with this year's Arts class, the 1st, 2nd and 3rd choice they "made", and their result after placing. Filter by grade, course or result, and click a student to see the choice screen they used.
 - Steps: 1 Choices close · 2 Demand review · 3 Decide sections & caps · 4 Place from choices · 5 Teachers place & confirm · 6 Lock · 7 Export for registrar · 8 Reconcile with Veracross · 9 Finalize.
 
 ![Workflow chart](workflow-chart.png)

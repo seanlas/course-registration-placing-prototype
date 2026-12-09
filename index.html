@@ -103,6 +103,17 @@ body{margin:0;background:#f9f9f9}
 .steps a.on{border-color:var(--red);color:var(--red)}
 .steps a.on b{background:var(--red);color:#fff}
 .steps a.done b{background:var(--navy);color:#fff}
+.steps a.mock{margin-left:auto;border-color:var(--blue);color:var(--blue)}
+.steps a.mock b{background:transparent}
+.steps a.mock.on{background:var(--blue);color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+tr.srow td{cursor:pointer}
+tr.sel td{background:var(--tint)!important}
+.sv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.sv .grp{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 8px}
+.sv select{width:100%;margin:3px 0}
+.sticky{position:sticky;top:12px}
 .who{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .who .pill{background:var(--blue)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
@@ -191,6 +202,25 @@ const ARTS_TOTAL = STUDENTS.length + CARRY; // every Arts placement once teacher
 const savedCaps = Object.fromEntries(COURSES.map((c) => [c.key, c.cap]));
 let caps = { ...savedCaps };
 
+// This year's Arts class for students who chose (invented), and the students who carry on without
+// choosing (one per carry-on seat, invented). Generated after ORDER, so placement results stay the same.
+const NOW_G8 = ['Visual Arts 8', 'Visual Arts 8', 'LS Band Intermediate', 'LS String Intermediate', 'LS Choir Intermediate', 'LS Choir Emergent', 'Drama 8'];
+for (const st of STUDENTS) {
+  const last = !STUDENTS.some((o) => o.from === st.from && o.id > st.id);
+  if (st.from === 6) st.now = 'Arts Rotation 6';
+  else if (st.from === 7) st.now = last ? '' : 'Drama 7';
+  else if (st.from === 8) st.now = last ? '' : NOW_G8[Math.floor(rnd() * NOW_G8.length)];
+  else st.now = last ? '' : 'Performance Theater 9-10';
+}
+const FROM_OF = { choirE: 'LS Choir Emergent', bandI: 'LS Band Emergent', strI: 'LS String Emergent', va8: 'Visual Arts 7' };
+const CARRIERS = [];
+const nextNo = { 7: 20, 9: 15 };
+for (const c of COURSES) for (let i = 0; i < (c.carry ?? 0); i++) {
+  const from = c.grades.startsWith('9') ? 9 : 7;
+  const id = `${from}-${String(nextNo[from]++).padStart(3, '0')}`;
+  CARRIERS.push({ id, vc: String(208100 + CARRIERS.length * 7), from, to: from + 1, ranks: [], now: FROM_OF[c.key] ?? c.title, carry: c.key });
+}
+
 // Random serial placement: students in random order, each gets their highest choice with space.
 function simulate(capsIn) {
   const used = Object.fromEntries(COURSES.map((c) => [c.key, c.carry ?? 0]));
@@ -237,15 +267,17 @@ const STEPS = [
 
 function shell(stepKey, body) {
   const idx = STEPS.findIndex((s) => s[0] === stepKey);
+  const page = idx < 0; // a page outside the workflow (Mock students)
   const app = document.getElementById('app');
   app.replaceChildren(
-    h('div', { class: 'proto' }, h('span', null, h('b', null, 'Prototype'), ' — not built. Mock data: invented students, teachers and example caps (no VPA caps are set yet).'), h('span', null, 'Step ', idx + 1, ' of ', STEPS.length)),
+    h('div', { class: 'proto' }, h('span', null, h('b', null, 'Prototype'), ' — not built. Mock data: invented students, teachers and example caps (no VPA caps are set yet).'), page ? h('span', null, 'Not a workflow step') : h('span', null, 'Step ', idx + 1, ' of ', STEPS.length)),
     h('div', { class: 'head' },
       h('div', { class: 'brand' }, h('img', { class: 'logo', src: LOGO, alt: 'AISG' }), h('div', null, h('h2', null, 'MYP Course Registration 2027–28'), h('div', { class: 'small' }, 'Arts (VPA) · Placing workflow'))),
-      h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', { class: 'who' }, 'Signed in as ', h('span', { class: 'pill' }, STEPS[idx][2])), h('span', { class: 'pill' }, stepKey === 'finalize' ? 'Phase 5 · Finalize' : 'Phase 4 · Placing'))),
-    h('nav', { class: 'steps' }, STEPS.map(([k, label], i) => h('a', { href: '#' + k, class: i === idx ? 'on' : i < idx ? 'done' : '' }, h('b', null, i < idx ? '✓' : i + 1), label))),
+      h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', { class: 'who' }, 'Signed in as ', h('span', { class: 'pill' }, page ? 'Admin' : STEPS[idx][2])), h('span', { class: 'pill' }, stepKey === 'finalize' ? 'Phase 5 · Finalize' : 'Phase 4 · Placing'))),
+    h('nav', { class: 'steps' }, STEPS.map(([k, label], i) => h('a', { href: '#' + k, class: i === idx ? 'on' : i < idx && !page ? 'done' : '' }, h('b', null, i < idx && !page ? '✓' : i + 1), label)),
+      h('a', { href: '#students', class: 'mock' + (stepKey === 'students' ? ' on' : '') }, h('b', null, '👥'), `Mock students (${STUDENTS.length + CARRIERS.length})`)),
     body,
-    h('div', { class: 'foot' },
+    page ? h('span') : h('div', { class: 'foot' },
       idx > 0 ? h('a', { class: 'btn ghost', href: '#' + STEPS[idx - 1][0] }, h('button', { class: 'btn ghost' }, '← ', STEPS[idx - 1][1])) : h('span'),
       idx < STEPS.length - 1 ? h('a', { href: '#' + STEPS[idx + 1][0] }, h('button', { class: 'btn' }, STEPS[idx + 1][1], ' →')) : h('span')),
   );
@@ -530,7 +562,86 @@ function viewFinalize() {
       h('p', { class: 'small' }, 'The email itself is unchanged from today: one "Reviewed" button, and "If you do not agree with these course placements, please reach out to the respective counselor and MYP coordinator."')));
 }
 
-const VIEWS = { closed: viewClosed, dashboard: viewDashboard, decide: viewDecide, place: viewPlace, teacher: viewTeacher, lock: viewLock, export: viewExport, reconcile: viewReconcile, finalize: viewFinalize };
+// ---------------------------------------------------------------- mock students (not a step)
+let sFilter = { grade: '', course: '', status: '', q: '' };
+let sPicked = null;
+function viewStudents() {
+  const sim = simulate(decidedCaps());
+  const all = [...STUDENTS, ...CARRIERS].sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
+  const statusOf = (s) => s.carry ? 'carry' : sim.res[s.id].status;
+  const RESULT = {
+    carry: (s) => [tag('', 'Carries on'), ' ', h('span', { class: 'small' }, C[s.carry].title)],
+    placed: (s) => [rk(sim.res[s.id].rank), ' ', C[sim.res[s.id].course].title],
+    unplaced: () => tag('bad', 'All three full: a teacher places'),
+    notRanked: () => tag('warn', 'Did not rank: a teacher places'),
+  };
+  const box = h('div');
+  const draw = () => {
+    const f = sFilter;
+    const rows = all.filter((s) => (!f.grade || String(s.from) === f.grade)
+      && (!f.course || s.ranks.includes(f.course) || s.carry === f.course || sim.res[s.id]?.course === f.course)
+      && (!f.status || statusOf(s) === f.status)
+      && (!f.q || s.id.includes(f.q.trim())));
+    const sel = (key, opts, label) => h('label', null, label, h('select', { onchange: (e) => { sFilter[key] = e.target.value; draw(); } }, opts.map(([v, t]) => h('option', { value: v, selected: f[key] === v }, t))));
+    const picked = all.find((s) => s.id === sPicked) ?? rows[0];
+    const count = (st) => all.filter((s) => statusOf(s) === st).length;
+    box.replaceChildren(
+      h('div', { class: 'notice blue' }, h('b', null, 'Mock students: '), `${all.length} invented students and the choices they "made" in phase 3. Results are after Place from choices with the caps from the decision meeting (step 4). Click a student to see the choice screen they used.`),
+      h('div', { class: 'kpis' },
+        h('div', { class: 'kpi ok' }, h('span', null, 'Placed from their choices'), h('b', null, count('placed'))),
+        h('div', { class: 'kpi' }, h('span', null, 'Carry on (no choice)'), h('b', null, count('carry'))),
+        h('div', { class: 'kpi bad' }, h('span', null, 'All three full'), h('b', null, count('unplaced'))),
+        h('div', { class: 'kpi warn' }, h('span', null, 'Did not rank'), h('b', null, count('notRanked')))),
+      h('div', { class: 'cols', style: 'grid-template-columns:1.7fr 1fr' },
+        h('div', { class: 'card' },
+          h('div', { class: 'filters' },
+            sel('grade', [['', 'All grades'], ...GROUPS.map((g) => [String(g.from), `Grade ${g.from} → ${g.to}`])], 'Grade'),
+            sel('course', [['', 'Any course'], ...COURSES.map((c) => [c.key, c.title])], 'Ranked, placed or carrying on in'),
+            sel('status', [['', 'Everyone'], ['placed', 'Placed from choices'], ['carry', 'Carry on'], ['unplaced', 'All three full'], ['notRanked', 'Did not rank']], 'Result'),
+            h('label', null, 'Student', h('input', { type: 'search', placeholder: 'e.g. 8-03', value: f.q, oninput: (e) => { sFilter.q = e.target.value; draw(); const i = box.querySelector('input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } })),
+            h('span', { class: 'small', style: 'align-self:flex-end' }, `${rows.length} shown`)),
+          h('div', { class: 'wrap', style: 'max-height:640px;overflow:auto' }, h('table', null,
+            h('tr', null, h('th', null, 'Student'), h('th', null, 'Move'), h('th', null, 'Arts class now'), h('th', null, '1st choice'), h('th', null, '2nd'), h('th', null, '3rd'), h('th', null, 'Result')),
+            rows.map((s) => h('tr', { class: 'srow' + (picked && s.id === picked.id ? ' sel' : ''), onclick: () => { sPicked = s.id; draw(); } },
+              h('td', { style: 'white-space:nowrap' }, 'Student ', s.id),
+              h('td', { style: 'white-space:nowrap' }, s.from, ' → ', s.to),
+              h('td', { class: 'small' }, s.now || h('i', null, 'none')),
+              [0, 1, 2].map((i) => h('td', { class: 'small' }, s.ranks[i] ? h('span', { class: sim.res[s.id]?.course === s.ranks[i] ? 'got' : '', style: 'border-radius:6px;padding:0 3px;display:inline-block' }, C[s.ranks[i]].title) : '–')),
+              h('td', { class: 'small' }, RESULT[statusOf(s)](s))))))),
+        h('div', null, picked ? h('div', { class: 'sticky' }, studentCard(picked, sim, statusOf(picked))) : null)));
+  };
+  draw();
+  return box;
+}
+function studentCard(s, sim, status) {
+  const g = GROUPS.find((x) => x.from === s.from);
+  const why = s.carry ? `Carries on from ${s.now}: no choice to make.`
+    : s.from === 6 || s.from === 8 ? `Grade ${s.from}: everyone chooses.`
+      : s.now ? `In ${s.now}: Drama and Performance Theater students choose.` : 'No Arts class this year: chooses.';
+  const options = g.options.map((k) => C[k].title);
+  return h('div', null,
+    h('div', { class: 'card' },
+      h('h3', { style: 'margin-top:0' }, 'Student ', s.id),
+      h('div', { class: 'small' }, `Grade ${s.from} → ${s.to} · Veracross ID ${s.vc} (fake) · Arts now: ${s.now || 'none'}`),
+      h('p', { class: 'muted', style: 'margin:8px 0 0' }, why)),
+    h('div', { class: 'card' },
+      h('div', { class: 'small', style: 'margin-bottom:6px' }, 'What the student saw in phase 3 (Choices)'),
+      h('div', { class: 'sv' },
+        h('div', { class: 'grp' }, h('b', { style: 'color:var(--navy)' }, 'Arts ', h('span', { class: 'zh' }, '艺术')), s.carry ? tag('', 'No choice') : tag('blue', 'Choose 3')),
+        s.carry
+          ? h('div', null, 'Next year: ', h('b', null, C[s.carry].title), h('div', { class: 'small' }, 'Follows on from your current class.'))
+          : [['1st choice', 0], ['2nd choice', 1], ['3rd choice', 2]].map(([label, i]) => h('div', null, h('span', { class: 'small' }, label),
+            h('select', { disabled: true, 'aria-label': 'Arts ' + label }, h('option', null, s.ranks[i] ? C[s.ranks[i]].title : '— choose —'), options.filter((t) => t !== (s.ranks[i] && C[s.ranks[i]].title)).map((t) => h('option', null, t))))),
+        s.carry ? null : h('div', { class: 'small', style: 'margin-top:6px' }, s.ranks.length ? 'Saved Tue 9 Mar 2027 · could change until choices closed' : h('span', { style: 'color:#8a5a00' }, 'Not saved: no choices by the deadline')))),
+    h('div', { class: 'card' },
+      h('div', { class: 'small', style: 'margin-bottom:4px' }, 'After Place from choices (step 4)'),
+      status === 'carry' ? h('div', null, h('b', null, C[s.carry].title), ' · carries on')
+        : status === 'placed' ? h('div', null, rk(sim.res[s.id].rank), ' ', h('b', null, C[sim.res[s.id].course].title), sim.res[s.id].rank > 1 ? h('div', { class: 'small' }, 'Higher choices were full when this student\'s turn came (random order).') : null)
+          : status === 'unplaced' ? h('div', null, tag('bad', 'All three choices full'), h('div', { class: 'small', style: 'margin-top:4px' }, 'Listed as unplaced on Teacher placements; a VPA teacher with space places them (step 5).'))
+            : h('div', null, tag('warn', 'Did not rank'), h('div', { class: 'small', style: 'margin-top:4px' }, 'A VPA teacher places them (step 5), or an advisor enters choices for them with "Act as this student" before placing runs.'))));
+}
+
+const VIEWS = { students: viewStudents, closed: viewClosed, dashboard: viewDashboard, decide: viewDecide, place: viewPlace, teacher: viewTeacher, lock: viewLock, export: viewExport, reconcile: viewReconcile, finalize: viewFinalize };
 function render() {
   const k = (location.hash || '#closed').slice(1);
   shell(VIEWS[k] ? k : 'closed', (VIEWS[k] ?? viewClosed)());
