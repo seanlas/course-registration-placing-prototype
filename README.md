@@ -1,0 +1,11 @@
+# Arts placing workflow: clickable prototype
+
+**Prototype only, not a working system.** A mock-up of the drafted workflow for placing MYP students in Arts (VPA) courses after they rank their 1st, 2nd and 3rd choices, through to class enrollments in Veracross.
+
+**Open it:** https://seanlas.github.io/course-registration-placing-prototype/
+
+- All data is invented: student labels such as "Student 8-032", Teachers A–F, example seat caps and Veracross IDs. No real student, teacher or caregiver information is included.
+- Nothing you click is saved or sent anywhere. On step 2 (Demand review) you can change caps and watch the projection update; reload to reset.
+- Steps: 1 Choices close · 2 Demand review · 3 Decide sections & caps · 4 Place from choices · 5 Teachers place & confirm · 6 Lock · 7 Export for registrar · 8 Reconcile with Veracross · 9 Finalize.
+
+![Workflow chart](workflow-chart.png)
