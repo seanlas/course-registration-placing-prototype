@@ -164,25 +164,25 @@ const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return se
 const COURSES = [
   { key: 'bandE', sections: 1, size: 24, title: 'LS Band Emergent', grades: '7', teacher: 'Teacher A', cap: 24, pop: 3 },
   { key: 'strE', sections: 1, size: 20, title: 'LS String Emergent', grades: '7', teacher: 'Teacher C', cap: 20, pop: 2 },
-  { key: 'choirE', sections: 1, size: 30, title: 'LS Choir Emergent', grades: '7, 8', teacher: 'Teacher D', cap: 30, pop: 2.2, carry: 7 },
-  { key: 'bandI', sections: 1, size: 30, title: 'LS Band Intermediate', grades: '7, 8', teacher: 'Teacher A', cap: 30, pop: 1.1, carry: 20 },
-  { key: 'strI', sections: 1, size: 24, title: 'LS String Intermediate', grades: '7, 8', teacher: 'Teacher C', cap: 24, pop: 0.7, carry: 15 },
+  { key: 'choirE', sections: 1, size: 30, title: 'LS Choir Emergent', grades: '7, 8', teacher: 'Teacher D', cap: 30, pop: 2.2, carry: 7, carryFrom: { 7: 7 } },
+  { key: 'bandI', sections: 1, size: 30, title: 'LS Band Intermediate', grades: '7, 8', teacher: 'Teacher A', cap: 30, pop: 1.1, carry: 20, carryFrom: { 7: 20 } },
+  { key: 'strI', sections: 1, size: 24, title: 'LS String Intermediate', grades: '7, 8', teacher: 'Teacher C', cap: 24, pop: 0.7, carry: 15, carryFrom: { 7: 15 } },
   { key: 'va7', sections: 2, size: 20, title: 'Visual Arts 7', grades: '7', teacher: 'Teacher B', cap: 40, pop: 6 },
   { key: 'choirI', sections: 1, size: 20, title: 'LS Choir Intermediate', grades: '8', teacher: 'Teacher D', cap: 20, pop: 0.6 },
-  { key: 'va8', sections: 2, size: 20, title: 'Visual Arts 8', grades: '8', teacher: 'Teacher B', cap: 40, pop: 3.5, carry: 26 },
-  { key: 'bandEns', title: 'Band Ensemble 9-10', grades: '9, 10', teacher: 'Teacher A', cap: 0, pop: 2.2, carry: 12 },
-  { key: 'choirEns', title: 'Choir Ensemble 9-10', grades: '9, 10', teacher: 'Teacher D', cap: 0, pop: 1.6, carry: 11 },
-  { key: 'strEns', title: 'String Ensemble 9-10', grades: '9, 10', teacher: 'Teacher C', cap: 0, pop: 0.9, carry: 3 },
-  { key: 'guitar', sections: 1, size: 16, title: 'Guitar 9-10', grades: '9, 10', teacher: 'Teacher E', cap: 16, pop: 3, carry: 3 },
-  { key: 'studio', sections: 2, size: 20, title: 'Studio Art 9-10', grades: '9, 10', teacher: 'Teacher B', cap: 40, pop: 6.5, carry: 32 },
-  { key: 'story', sections: 1, size: 20, title: 'Visual Storytelling 9-10', grades: '9, 10', teacher: 'Teacher F', cap: 20, pop: 3.4, carry: 5 },
+  { key: 'va8', sections: 2, size: 20, title: 'Visual Arts 8', grades: '8', teacher: 'Teacher B', cap: 40, pop: 3.5, carry: 26, carryFrom: { 7: 26 } },
+  { key: 'bandEns', title: 'Band Ensemble 9-10', grades: '9, 10', teacher: 'Teacher A', cap: 0, pop: 2.2, carry: 38, carryFrom: { 8: 26, 9: 12 } },
+  { key: 'choirEns', title: 'Choir Ensemble 9-10', grades: '9, 10', teacher: 'Teacher D', cap: 0, pop: 1.6, carry: 21, carryFrom: { 8: 10, 9: 11 } },
+  { key: 'strEns', title: 'String Ensemble 9-10', grades: '9, 10', teacher: 'Teacher C', cap: 0, pop: 0.9, carry: 11, carryFrom: { 8: 8, 9: 3 } },
+  { key: 'guitar', sections: 1, size: 16, title: 'Guitar 9-10', grades: '9, 10', teacher: 'Teacher E', cap: 16, pop: 3 },
+  { key: 'studio', sections: 2, size: 20, title: 'Studio Art 9-10', grades: '9, 10', teacher: 'Teacher B', cap: 40, pop: 6.5 },
+  { key: 'story', sections: 1, size: 20, title: 'Visual Storytelling 9-10', grades: '9, 10', teacher: 'Teacher F', cap: 20, pop: 3.4 },
 ];
 const C = Object.fromEntries(COURSES.map((c) => [c.key, c]));
 const GROUPS = [
   { from: 6, to: 7, n: 84, missing: 2, options: ['bandE', 'strE', 'choirE', 'bandI', 'strI', 'va7'], who: 'all Grade 6' },
-  { from: 7, to: 8, n: 19, missing: 0, options: ['bandI', 'strI', 'choirE', 'choirI', 'va8'], who: 'Drama 7 (and no Arts class)' },
-  { from: 8, to: 9, n: 92, missing: 3, options: ['bandEns', 'choirEns', 'strEns', 'guitar', 'studio', 'story'], who: 'all Grade 8' },
-  { from: 9, to: 10, n: 14, missing: 0, options: ['bandEns', 'choirEns', 'strEns', 'guitar', 'studio', 'story'], who: 'Performance Theater 9-10 (and no Arts class)' },
+  { from: 7, to: 8, n: 18, missing: 0, options: ['bandI', 'strI', 'choirE', 'choirI', 'va8'], who: 'Drama 7' },
+  { from: 8, to: 9, n: 47, missing: 2, options: ['bandEns', 'choirEns', 'strEns', 'guitar', 'studio', 'story'], who: 'Drama 8 and Visual Arts 8' },
+  { from: 9, to: 10, n: 53, missing: 1, options: ['bandEns', 'choirEns', 'strEns', 'guitar', 'studio', 'story'], who: 'Performance Theater, Guitar, Studio Art, Visual Storytelling' },
 ];
 function pickWeighted(keys) {
   const total = keys.reduce((s, k) => s + C[k].pop, 0);
@@ -207,22 +207,28 @@ let caps = { ...savedCaps };
 
 // This year's Arts class for students who chose (invented), and the students who carry on without
 // choosing (one per carry-on seat, invented). Generated after ORDER, so placement results stay the same.
-const NOW_G8 = ['Visual Arts 8', 'Visual Arts 8', 'LS Band Intermediate', 'LS String Intermediate', 'LS Choir Intermediate', 'LS Choir Emergent', 'Drama 8'];
+// Arts rules (2026-12-11): Grade 6 all choose; Grade 7 only Drama chooses; Grades 8 and 9 only Band,
+// Strings and Choir carry on, every other Arts class chooses; no Arts class this year = no Arts row.
+const NOW_G8 = ['Visual Arts 8', 'Visual Arts 8', 'Visual Arts 8', 'Visual Arts 8', 'Drama 8'];
+const NOW_G9 = [['Studio Art 9-10', 32], ['Performance Theater 9-10', 13], ['Visual Storytelling 9-10', 5], ['Guitar 9-10', 3]];
+const pickNow = (list) => { let r = rnd() * list.reduce((n, [, w]) => n + w, 0); for (const [t, w] of list) { r -= w; if (r <= 0) return t; } return list[0][0]; };
 for (const st of STUDENTS) {
-  const last = !STUDENTS.some((o) => o.from === st.from && o.id > st.id);
   if (st.from === 6) st.now = 'Arts Rotation 6';
-  else if (st.from === 7) st.now = last ? '' : 'Drama 7';
-  else if (st.from === 8) st.now = last ? '' : NOW_G8[Math.floor(rnd() * NOW_G8.length)];
-  else st.now = last ? '' : 'Performance Theater 9-10';
+  else if (st.from === 7) st.now = 'Drama 7';
+  else if (st.from === 8) st.now = NOW_G8[Math.floor(rnd() * NOW_G8.length)];
+  else st.now = pickNow(NOW_G9);
 }
-const FROM_OF = { choirE: 'LS Choir Emergent', bandI: 'LS Band Emergent', strI: 'LS String Emergent', va8: 'Visual Arts 7' };
+// The class a carry-on student is in now, by course and current grade.
+const FROM_OF = { choirE: { 7: 'LS Choir Emergent' }, bandI: { 7: 'LS Band Emergent' }, strI: { 7: 'LS String Emergent' }, va8: { 7: 'Visual Arts 7' },
+  bandEns: { 8: 'LS Band Intermediate' }, choirEns: { 8: 'LS Choir Emergent' }, strEns: { 8: 'LS String Intermediate' } };
 const CARRIERS = [];
-const nextNo = { 7: 20, 9: 15 };
-for (const c of COURSES) for (let i = 0; i < (c.carry ?? 0); i++) {
-  const from = c.grades.startsWith('9') ? 9 : 7;
+const nextNo = Object.fromEntries(GROUPS.map((g) => [g.from, g.n + 1]));
+for (const c of COURSES) for (const [from, n] of Object.entries(c.carryFrom ?? {})) for (let i = 0; i < n; i++) {
   const id = `${from}-${String(nextNo[from]++).padStart(3, '0')}`;
-  CARRIERS.push({ id, vc: String(208100 + CARRIERS.length * 7), from, to: from + 1, ranks: [], now: FROM_OF[c.key] ?? c.title, carry: c.key });
+  CARRIERS.push({ id, vc: String(209000 + CARRIERS.length * 7), from: Number(from), to: Number(from) + 1, ranks: [], now: FROM_OF[c.key]?.[from] ?? c.title, carry: c.key });
 }
+// No Arts class this year (Learning Support in that slot): no choice and no Arts row on their page.
+const NO_ARTS = [7, 8, 9].map((from, i) => ({ id: `${from}-${String(nextNo[from]++).padStart(3, '0')}`, vc: String(210100 + i * 7), from, to: from + 1, ranks: [], now: '', noArts: true, instead: from === 9 ? 'HS Targeted Support' : 'MS Study Skills' }));
 
 // Random serial placement: students in random order, each gets their highest choice with space.
 function simulate(capsIn) {
@@ -280,7 +286,7 @@ function shell(stepKey, body) {
       h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('label', { class: 'who', style: 'display:flex;gap:6px;align-items:center' }, 'Acting as',
         h('select', { class: 'role', 'aria-label': 'Acting as', onchange: (e) => { ROLE = e.target.value; render(true); } }, ROLES.map(([v, t]) => h('option', { value: v, selected: v === ROLE }, t)))), h('span', { class: 'pill' }, stepKey === 'finalize' ? 'Phase 5 · Finalize' : 'Phase 4 · Placing'))),
     h('nav', { class: 'steps' }, STEPS.map(([k, label], i) => h('a', { href: '#' + k, title: access(k) === 'none' ? `Not used by ${roleName()}` : '', class: (i === idx ? 'on' : i < idx && !page ? 'done' : '') + (access(k) === 'none' ? ' off' : access(k) === 'act' && kind() !== 'admin' ? ' mine' : '') }, h('b', null, i < idx && !page ? '✓' : i + 1), label)),
-      h('a', { href: '#students', class: 'mock' + (stepKey === 'students' ? ' on' : '') }, h('b', null, '👥'), `Mock students (${STUDENTS.length + CARRIERS.length})`)),
+      h('a', { href: '#students', class: 'mock' + (stepKey === 'students' ? ' on' : '') }, h('b', null, '👥'), `Mock students (${STUDENTS.length + CARRIERS.length + NO_ARTS.length})`)),
     body,
     page ? h('span') : h('div', { class: 'foot' },
       idx > 0 ? h('a', { class: 'btn ghost', href: '#' + STEPS[idx - 1][0] }, h('button', { class: 'btn ghost' }, '← ', STEPS[idx - 1][1])) : h('span'),
@@ -300,7 +306,8 @@ function viewClosed() {
       h('div', { class: 'kpi' }, h('span', null, 'Carrying on (no choice)'), h('b', null, COURSES.reduce((s, c) => s + (c.carry ?? 0), 0)))),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Who chose, by grade'),
       h('table', null, h('tr', null, h('th', null, 'Move'), h('th', null, 'Who chooses'), h('th', { class: 'n' }, 'Choosing'), h('th', { class: 'n' }, 'Ranked'), h('th', { class: 'n' }, 'Did not rank'), h('th', null, 'Options')),
-        GROUPS.map((g) => h('tr', null, h('td', null, `Grade ${g.from} → ${g.to}`), h('td', null, g.who), h('td', { class: 'n' }, g.n), h('td', { class: 'n' }, g.n - g.missing), h('td', { class: 'n' }, g.missing ? tag('warn', g.missing) : '0'), h('td', { class: 'small' }, g.options.map((k) => C[k].title).join(' · ')))))),
+        GROUPS.map((g) => h('tr', null, h('td', null, `Grade ${g.from} → ${g.to}`), h('td', null, g.who), h('td', { class: 'n' }, g.n), h('td', { class: 'n' }, g.n - g.missing), h('td', { class: 'n' }, g.missing ? tag('warn', g.missing) : '0'), h('td', { class: 'small' }, g.options.map((k) => C[k].title).join(' · '))))),
+      h('p', { class: 'small', style: 'margin:8px 0 0' }, `Grade 6 all choose. Grade 7: only Drama chooses. Grades 8 and 9: only Band, Strings and Choir carry on; every other Arts class chooses. ${NO_ARTS.length} students have no Arts class this year (Learning Support instead): no choice and no Arts row.`)),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Students who did not rank'),
       h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'They take part in placing last: after the others are placed, a VPA teacher with space places them (step 5). Their advisor can still enter choices for them with "Act as this student" until placing runs.'),
       h('div', null, STUDENTS.filter((s) => !s.ranks.length).map((s) => h('span', { class: 'tag', style: 'margin:0 6px 6px 0' }, 'Student ' + s.id)))));
@@ -376,7 +383,7 @@ function viewDashboard() {
 const COMMENTS = {
   studio: [
     ['Teacher B', 'VPA teacher', 'Tue 16 Mar', 'Studio Art is over by a lot again. I could teach a second section if Room 3.12 is free in the same block.'],
-    ['VPA head', 'Head of department', 'Tue 16 Mar', 'Supported. 32 Grade 10s are carrying on, so the Grade 9s barely get in otherwise.'],
+    ['VPA head', 'Head of department', 'Tue 16 Mar', 'Supported. Studio Art no longer carries on, so current Grade 8 and Grade 9 students compete for the same seats.'],
     ['Scheduler', 'Timetable', 'Wed 17 Mar', 'Room 3.12 is free in block D. A second section is possible.'],
   ],
   choirI: [['Teacher D', 'VPA teacher', 'Tue 16 Mar', 'Only a handful want Choir Intermediate. Could we merge it with Choir Emergent 7-8 as one mixed-level choir?']],
@@ -740,11 +747,12 @@ let sFilter = { grade: '', course: '', status: '', q: '' };
 let sPicked = null;
 function viewStudents() {
   const sim = PLACED ? PLACED.sim : { res: Object.fromEntries(STUDENTS.map((s) => [s.id, { status: s.ranks.length ? 'waiting' : 'notRanked' }])) };
-  const all = [...STUDENTS, ...CARRIERS].sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
-  const statusOf = (s) => s.carry ? 'carry' : !PLACED ? sim.res[s.id].status : ASSIGN[s.id] ? (ASSIGN[s.id].how === 'teacher' ? 'teacher' : 'placed') : sim.res[s.id].status;
+  const all = [...STUDENTS, ...CARRIERS, ...NO_ARTS].sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
+  const statusOf = (s) => s.noArts ? 'noArts' : s.carry ? 'carry' : !PLACED ? sim.res[s.id].status : ASSIGN[s.id] ? (ASSIGN[s.id].how === 'teacher' ? 'teacher' : 'placed') : sim.res[s.id].status;
   const courseOf = (s) => (PLACED ? ASSIGN[s.id]?.course : null);
   const RESULT = {
     carry: (s) => [tag('', 'Carries on'), ' ', h('span', { class: 'small' }, C[s.carry].title)],
+    noArts: () => h('span', { class: 'small muted' }, 'No Arts row'),
     placed: (s) => [rk(ASSIGN[s.id].rank), ' ', C[ASSIGN[s.id].course].title],
     teacher: (s) => [tag('ok', 'By ' + ASSIGN[s.id].by), ' ', C[ASSIGN[s.id].course].title],
     unplaced: () => tag('bad', 'All three full: a teacher places'),
@@ -767,6 +775,7 @@ function viewStudents() {
         h('div', { class: 'kpi ok' }, h('span', null, PLACED ? 'Placed from their choices' : 'Waiting to be placed'), h('b', null, PLACED ? count('placed') : count('waiting'))),
         PLACED ? h('div', { class: 'kpi ok' }, h('span', null, 'Placed by a teacher'), h('b', null, count('teacher'))) : null,
         h('div', { class: 'kpi' }, h('span', null, 'Carry on (no choice)'), h('b', null, count('carry'))),
+        h('div', { class: 'kpi' }, h('span', null, 'No Arts class (no Arts row)'), h('b', null, count('noArts'))),
         h('div', { class: 'kpi bad' }, h('span', null, 'All three full'), h('b', null, count('unplaced'))),
         h('div', { class: 'kpi warn' }, h('span', null, 'Did not rank'), h('b', null, count('notRanked')))),
       h('div', { class: 'cols', style: 'grid-template-columns:1.7fr 1fr' },
@@ -774,7 +783,7 @@ function viewStudents() {
           h('div', { class: 'filters' },
             sel('grade', [['', 'All grades'], ...GROUPS.map((g) => [String(g.from), `Grade ${g.from} → ${g.to}`])], 'Grade'),
             sel('course', [['', 'Any course'], ...COURSES.map((c) => [c.key, c.title])], 'Ranked, placed or carrying on in'),
-            sel('status', [['', 'Everyone'], ['placed', 'Placed from choices'], ['teacher', 'Placed by a teacher'], ['carry', 'Carry on'], ['unplaced', 'All three full'], ['notRanked', 'Did not rank']], 'Result'),
+            sel('status', [['', 'Everyone'], ['placed', 'Placed from choices'], ['teacher', 'Placed by a teacher'], ['carry', 'Carry on'], ['noArts', 'No Arts class'], ['unplaced', 'All three full'], ['notRanked', 'Did not rank']], 'Result'),
             h('label', null, 'Student', h('input', { type: 'search', placeholder: 'e.g. 8-03', value: f.q, oninput: (e) => { sFilter.q = e.target.value; draw(); const i = box.querySelector('input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } })),
             h('span', { class: 'small', style: 'align-self:flex-end' }, `${rows.length} shown`)),
           h('div', { class: 'wrap', style: 'max-height:640px;overflow:auto' }, h('table', null,
@@ -782,7 +791,7 @@ function viewStudents() {
             rows.map((s) => h('tr', { class: 'srow' + (picked && s.id === picked.id ? ' sel' : ''), onclick: () => { sPicked = s.id; draw(); } },
               h('td', { style: 'white-space:nowrap' }, 'Student ', s.id),
               h('td', { style: 'white-space:nowrap' }, s.from, ' → ', s.to),
-              h('td', { class: 'small' }, s.now || h('i', null, 'none')),
+              h('td', { class: 'small' }, s.now || h('i', null, s.noArts ? `none (${s.instead})` : 'none')),
               [0, 1, 2].map((i) => h('td', { class: 'small' }, s.ranks[i] ? h('span', { class: courseOf(s) === s.ranks[i] ? 'got' : '', style: 'border-radius:6px;padding:0 3px;display:inline-block' }, C[s.ranks[i]].title) : '–')),
               h('td', { class: 'small' }, RESULT[statusOf(s)](s))))))),
         h('div', null, picked ? h('div', { class: 'sticky' }, studentCard(picked, sim, statusOf(picked))) : null)));
@@ -792,9 +801,19 @@ function viewStudents() {
 }
 function studentCard(s, sim, status) {
   const g = GROUPS.find((x) => x.from === s.from);
+  if (s.noArts) return h('div', null,
+    h('div', { class: 'card' },
+      h('h3', { style: 'margin-top:0' }, 'Student ', s.id),
+      h('div', { class: 'small' }, `Grade ${s.from} → ${s.to} · Veracross ID ${s.vc} (fake) · Arts now: none (${s.instead} instead)`),
+      h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'No Arts class this year: no Arts choice, and no Arts row on their page or in the caregiver email.')),
+    h('div', { class: 'card' },
+      h('div', { class: 'small', style: 'margin-bottom:6px' }, 'What the student saw in phase 3 (Choices)'),
+      h('div', { class: 'sv' }, h('div', { class: 'small' }, 'No Arts row. Their other subjects show as usual.'))),
+    h('div', { class: 'card' }, h('div', { class: 'small' }, 'Not placed in Arts. An admin can still place them on the Students tab, and the Arts row then appears with that course.')));
   const why = s.carry ? `Carries on from ${s.now}: no choice to make.`
-    : s.from === 6 || s.from === 8 ? `Grade ${s.from}: everyone chooses.`
-      : s.now ? `In ${s.now}: Drama and Performance Theater students choose.` : 'No Arts class this year: chooses.';
+    : s.from === 6 ? 'Grade 6: everyone chooses.'
+      : s.from === 7 ? `In ${s.now}: in Grade 7 only Drama students choose.`
+        : `In ${s.now}: in Grade ${s.from} only Band, Strings and Choir carry on, so this student chooses.`;
   const options = g.options.map((k) => C[k].title);
   return h('div', null,
     h('div', { class: 'card' },
